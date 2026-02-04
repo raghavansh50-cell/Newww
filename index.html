@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexil AI | ansheditz13</title>
+    <style>
+        /* CSS vahi rahega, bas colors aur branding thodi aur pro kar di hai */
+        body { background: #000; color: #00d4ff; font-family: 'Segoe UI', sans-serif; text-align: center; padding: 20px; }
+        .header { margin-bottom: 40px; text-shadow: 0 0 15px #00d4ff; }
+        .search-box { width: 85%; max-width: 600px; padding: 15px; border-radius: 10px; border: 1px solid #00d4ff; background: #0a0a0a; color: white; outline: none; }
+        .btn { background: #00d4ff; color: #000; border: none; padding: 12px 25px; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 15px; }
+        #output { margin-top: 30px; background: #0a0a0a; border: 1px solid #333; padding: 20px; border-radius: 10px; text-align: left; display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>NEXIL <span style="font-size: 0.4em; color: #fff;">BY ANSHEDITZ13</span></h1>
+        <p>Advanced AI Research Engine</p>
+    </div>
+
+    <input type="text" id="userInput" class="search-box" placeholder="Ask anything, Ansh Sir...">
+    <br>
+    <button class="btn" onclick="startAction()">Search & Chat</button>
+
+    <div id="output">
+        <div id="aiContent">Jarvis is thinking...</div>
+        <div style="font-size: 0.8rem; color: #555; margin-top: 10px;" id="voiceStatus"></div>
+    </div>
+
+    <script>
+        const KEYS = {
+            serper: "63447ee333060789146151eb8bbe36424574eec1",
+            deepseek: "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",
+            eleven: "sk_392848248e516434ba3082d1c333564f8feec7d65b98003d"
+        };
+
+        async function startAction() {
+            const query = document.getElementById('userInput').value;
+            if(!query) return;
+            
+            document.getElementById('output').style.display = 'block';
+            
+            // 1. Serper Search
+            const searchRes = await fetch("https://google.serper.dev/search", {
+                method: "POST",
+                headers: { "X-API-KEY": KEYS.serper, "Content-Type": "application/json" },
+                body: JSON.stringify({ q: query })
+            });
+            const searchData = await searchRes.json();
+            const context = searchData.organic.slice(0, 2).map(s => s.snippet).join(" ");
+
+            // 2. DeepSeek Brain (Branding Updated)
+            const aiRes = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                method: "POST",
+                headers: { "Authorization": `Bearer ${KEYS.deepseek}`, "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    model: "deepseek/deepseek-chat",
+                    messages: [{ role: "system", content: "You are Jarvis, created by Ansh Sir of ansheditz13. Explain things step-by-step like a kid." },
+                               { role: "user", content: `Context: ${context}. Question: ${query}` }]
+                })
+            });
+            const aiData = await aiRes.json();
+            const reply = aiData.choices[0].message.content;
+            document.getElementById('aiContent').innerText = reply;
+
+            // 3. ElevenLabs Voice
+            speak(reply);
+        }
+
+        async function speak(text) {
+            const res = await fetch("https://api.elevenlabs.io/v1/text-to-speech/pNInz6obpgDQGcFmaJgB", {
+                method: "POST",
+                headers: { "xi-api-key": KEYS.eleven, "Content-Type": "application/json" },
+                body: JSON.stringify({ text: text, model_id: "eleven_multilingual_v2" })
+            });
+            const blob = await res.blob();
+            const audio = new Audio(URL.createObjectURL(blob));
+            audio.play();
+        }
+    </script>
+</body>
+</html>
